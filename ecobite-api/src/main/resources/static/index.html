@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoBite · Rescate de Excedentes Alimentarios</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-shell">
+            <div class="auth-header">
+                <div class="auth-brand">
+                    <div class="avatar-badge">EB</div>
+                    <div>
+                        <span class="location-label">PLATAFORMA ZERO-WASTE · BOGOTÁ</span>
+                        <div class="location-value">EcoBite</div>
+                    </div>
+                </div>
+                <h1>¿Cómo quieres ingresar hoy?</h1>
+                <p class="hero-subtitle">Cada perfil accede a sus propias herramientas: compra de excedentes, donación verificada para ONG, operación de comercio aliado o administración total.</p>
+            </div>
+
+                    <div class="mt-md" style="margin-bottom: 18px;">
+            <button type="button" id="btnAbrirRegistro" class="btn-primary">
+                + Registrar nuevo usuario
+            </button>
+        </div>
+<div class="auth-grid">
+                <form id="form-login-email" class="surface-card form-card">
+                    <div class="card-title-row">
+                        <h3>Ingresar con correo</h3>
+                        <span class="mini-badge">Usuarios BD Eco-bite</span>
+                    </div>
+                    <p class="form-hint">Escribe el correo registrado de cualquier consumidor, ONG, comercio o administrador.</p>
+                    <label>Correo electrónico
+                        <input type="email" id="login-email-input" placeholder="Ej: laura.gomez@correo.co" required>
+                    </label>
+                    <button type="submit" class="btn-primary">Ingresar a EcoBite</button>
+                    <div class="quick-hints">
+                        <span>Ejemplos rápidos:</span>
+                        <code>laura.gomez@correo.co</code>
+                        <code>logistica@alimentosolidario.org</code>
+                        <code>contacto@masamadre.co</code>
+                        <code>santiago.admin@ecobite.co</code>
+                    </div>
+                </form>
+
+                <div class="surface-card auth-picker-card">
+                    <div class="card-title-row">
+                        <h3>O selecciona un perfil por rol</h3>
+                        <span class="mini-badge" id="auth-total-usuarios">Cargando...</span>
+                    </div>
+                    <div class="chips-row compact-chips" id="auth-role-tabs">
+                        <button type="button" class="chip active" data-role="CONSUMIDOR">Consumidor</button>
+                        <button type="button" class="chip" data-role="ONG">ONG</button>
+                        <button type="button" class="chip" data-role="COMERCIO">Comercio</button>
+                        <button type="button" class="chip" data-role="ADMIN">Administrador</button>
+                    </div>
+                    <div id="auth-users-list" class="auth-users-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-shell" class="hidden">
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="brand-area">
+                    <span class="location-label" id="topbar-context-label">TU UBICACIÓN</span>
+                    <div class="location-value">
+                        <span class="pin-dot"></span>
+                        <span id="topbar-context-value">Bogotá · EcoBite</span>
+                    </div>
+                </div>
+
+                <nav class="main-nav" id="main-nav" aria-label="Navegación principal"></nav>
+
+                <div class="user-session-box">
+                    <div class="user-meta">
+                        <strong id="session-user-name">Usuario</strong>
+                        <span class="role-badge" id="session-user-role">ROL</span>
+                    </div>
+                    <div class="avatar-badge" id="session-user-initials">EB</div>
+                    <button type="button" id="btn-cambiar-usuario" class="btn-soft">Cambiar usuario</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container">
+            <section class="hero">
+                <div class="hero-copy">
+                    <h1 id="hero-title">Bueno para ti.<br>Mejor para el planeta.</h1>
+                    <p class="hero-subtitle" id="hero-subtitle">Rescate inteligente de excedentes alimentarios en tiempo real.</p>
+                </div>
+                <div class="hero-banner">
+                    <div class="banner-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22V12"/>
+                            <path d="M12 12C12 7 7 4 3 4c0 5 3 8 9 8Z"/>
+                            <path d="M12 12c0-5 5-8 9-8 0 5-3 8-9 8Z"/>
+                        </svg>
+                    </div>
+                    <div class="banner-text">
+                        <strong id="banner-title">Comida deliciosa, segunda oportunidad</strong>
+                        <span id="banner-desc">Rescata excedentes cerca de ti antes del cierre con control transaccional en PostgreSQL.</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="vista-catalogo" class="view-section">
+                <div class="search-bar-wrap">
+                    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="11" cy="11" r="7"/>
+                        <path d="m20 20-3.5-3.5"/>
+                    </svg>
+                    <input type="text" id="buscador-catalogo" placeholder="Busca comercios, zonas o lotes disponibles...">
+                    <button id="btn-refrescar-catalogo" class="btn-soft">Actualizar</button>
+                </div>
+
+                <div class="chips-row" id="filtros-catalogo">
+                    <button class="chip active" data-filter="TODOS">Todo</button>
+                    <button class="chip" data-filter="ACTIVO">Activos</button>
+                    <button class="chip" data-filter="VENTANA_DONACION">Donación ONG</button>
+                    <button class="chip" data-filter="Panaderia">Panadería</button>
+                    <button class="chip" data-filter="Restaurante">Restaurante</button>
+                    <button class="chip" data-filter="Supermercado">Supermercado</button>
+                </div>
+
+                <div class="section-header">
+                    <h2 id="catalogo-heading">Para rescatar hoy</h2>
+                    <span class="section-tag">PRECIOS EN TIEMPO REAL · VISTA SQL</span>
+                </div>
+
+                <div id="grid-catalogo" class="cards-grid"></div>
+            </section>
+
+            <section id="vista-ofertas" class="view-section">
+                <div class="section-header">
+                    <h2>Ofertas destacadas</h2>
+                    <span class="section-tag">SUBCONSULTA BAJO PROMEDIO</span>
+                </div>
+                <div id="grid-ofertas" class="cards-grid"></div>
+
+                <div class="section-header mt-lg">
+                    <h2>Historial de precios dinámicos</h2>
+                    <span class="section-tag">AUDITORÍA TRIGGER RN-09</span>
+                </div>
+                <div class="surface-card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Lote</th>
+                                <th>Precio anterior</th>
+                                <th>Precio nuevo</th>
+                                <th>Stock</th>
+                                <th>Fecha cambio</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-historial"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vista-mis-ordenes" class="view-section">
+                <div class="section-header">
+                    <h2 id="mis-ordenes-titulo">Mis órdenes de rescate</h2>
+                    <span class="section-tag">SEGUIMIENTO Y CÓDIGO DE RETIRO</span>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Órdenes registradas</span>
+                        <strong class="kpi-value" id="mis-ord-total">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Listas para recoger (PAGADAS)</span>
+                        <strong class="kpi-value" id="mis-ord-pagadas">0</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Rescates completados</span>
+                        <strong class="kpi-value" id="mis-ord-entregadas">0</strong>
+                    </div>
+                </div>
+
+                <div class="surface-card table-wrap mt-md">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Orden</th>
+                                <th>Lote y Comercio</th>
+                                <th>Cant.</th>
+                                <th>Precio unit.</th>
+                                <th>Estado</th>
+                                <th>Código retiro</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-mis-ordenes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vista-comercio-lotes" class="view-section">
+                <div class="section-header">
+                    <h2 id="comercio-lotes-titulo">Gestión de mis lotes</h2>
+                    <span class="section-tag">PUBLICACIÓN Y PRECIO DINÁMICO (RF-05 / RN-09)</span>
+                </div>
+
+                <div class="comercio-top-grid">
+                    <form id="form-comercio-lote" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3 id="comercio-form-titulo">Publicar nuevo lote</h3>
+                            <button type="button" id="btn-comercio-cancelar" class="btn-text hidden">Cancelar edición</button>
+                        </div>
+                        <label>Título del lote
+                            <input type="text" id="cl-titulo" placeholder="Ej: Bolsa sorpresa de pan artesanal" required>
+                        </label>
+                        <div class="form-row-2">
+                            <label>Peso por unidad (g)
+                                <input type="number" id="cl-peso" min="50" value="500" required>
+                            </label>
+                            <label>Estado del lote
+                                <select id="cl-estado">
+                                    <option value="ACTIVO">ACTIVO</option>
+                                    <option value="VENTANA_DONACION">VENTANA_DONACION</option>
+                                    <option value="AGOTADO">AGOTADO</option>
+                                    <option value="CANCELADO">CANCELADO</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="form-row-2">
+                            <label>Stock inicial
+                                <input type="number" id="cl-stock-ini" min="1" value="8" required>
+                            </label>
+                            <label>Stock disponible
+                                <input type="number" id="cl-stock-disp" min="0" value="8" required>
+                            </label>
+                        </div>
+                        <div class="form-row-2">
+                            <label>Precio original ($)
+                                <input type="number" id="cl-p-orig" step="0.01" value="26000" required>
+                            </label>
+                            <label>Precio base ($)
+                                <input type="number" id="cl-p-base" step="0.01" value="15000" required>
+                            </label>
+                        </div>
+                        <div class="form-row-2">
+                            <label>Precio mínimo ($)
+                                <input type="number" id="cl-p-min" step="0.01" value="8000" required>
+                            </label>
+                            <label>Precio vigente ($)
+                                <input type="number" id="cl-p-vig" step="0.01" value="15000" required>
+                            </label>
+                        </div>
+                        <div class="form-row-2">
+                            <label>Inicio ventana
+                                <input type="datetime-local" id="cl-inicio" value="2026-12-01T17:00" required>
+                            </label>
+                            <label>Fin ventana
+                                <input type="datetime-local" id="cl-fin" value="2026-12-01T21:30" required>
+                            </label>
+                        </div>
+                        <button type="submit" id="btn-comercio-guardar" class="btn-primary">Publicar lote</button>
+                    </form>
+
+                    <div class="stack-col">
+                        <form id="form-comercio-precio" class="surface-card form-card">
+                            <div class="card-title-row">
+                                <h3>Aplicar rebaja dinámica</h3>
+                                <span class="mini-badge">pr_actualizar_precio_dinamico</span>
+                            </div>
+                            <p class="form-hint">Reduce el precio vigente de uno de tus lotes activos respetando su precio mínimo y audita el cambio automáticamente.</p>
+                            <label>Tu lote activo
+                                <select id="cp-lote" required></select>
+                            </label>
+                            <label>Porcentaje de descuento (%)
+                                <input type="number" id="cp-porcentaje" min="1" max="99" step="0.5" value="10" required>
+                            </label>
+                            <button type="submit" class="btn-primary">Aplicar rebaja</button>
+                        </form>
+
+                        <div class="surface-card form-card">
+                            <div class="card-title-row">
+                                <h3>Historial tarifario de tus lotes</h3>
+                                <span class="mini-badge">Trigger RN-09</span>
+                            </div>
+                            <div class="table-wrap" style="padding:0">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Lote</th>
+                                            <th>Anterior</th>
+                                            <th>Nuevo</th>
+                                            <th>Fecha</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-comercio-historial"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-header mt-lg">
+                    <h2>Tus lotes publicados</h2>
+                    <span class="section-tag">INVENTARIO ACTUAL DEL COMERCIO</span>
+                </div>
+                <div class="surface-card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Título</th>
+                                <th>Stock</th>
+                                <th>Original</th>
+                                <th>Vigente</th>
+                                <th>Mínimo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-comercio-lotes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vista-comercio-entregas" class="view-section">
+                <div class="section-header">
+                    <h2>Validar entregas en punto de venta</h2>
+                    <span class="section-tag">pr_confirmar_entrega · TRIGGER RN-10</span>
+                </div>
+
+                <div class="crud-layout">
+                    <form id="form-comercio-entrega" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3>Confirmar retiro</h3>
+                            <span class="mini-badge">RF-10</span>
+                        </div>
+                        <p class="form-hint">Ingresa el ID de la orden pagada y el código de retiro presentado por el cliente u ONG para marcarla como ENTREGADA.</p>
+                        <label>ID Orden
+                            <input type="number" id="ce-orden" min="1" required>
+                        </label>
+                        <label>Código de retiro
+                            <input type="text" id="ce-codigo" placeholder="RET-00001" required>
+                        </label>
+                        <button type="submit" class="btn-primary">Validar y entregar</button>
+                    </form>
+
+                    <div class="surface-card table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Orden</th>
+                                    <th>Lote</th>
+                                    <th>Cliente / ONG</th>
+                                    <th>Cant.</th>
+                                    <th>Estado</th>
+                                    <th>Código</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-comercio-ordenes"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="vista-operaciones" class="view-section">
+                <div class="section-header">
+                    <h2>Operaciones transaccionales (Administrador)</h2>
+                    <span class="section-tag">PROCEDIMIENTOS ALMACENADOS Y TRIGGERS</span>
+                </div>
+
+                <div class="ops-grid">
+                    <form id="form-reservar" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3>Reservar lote</h3>
+                            <span class="mini-badge">pr_reservar_lote · RN-08</span>
+                        </div>
+                        <p class="form-hint">Bloquea el lote con FOR UPDATE. Si está en VENTANA_DONACION solo admite ONG verificada.</p>
+                        <label>Lote
+                            <select id="op-res-lote" required></select>
+                        </label>
+                        <label>Usuario (Consumidor u ONG)
+                            <select id="op-res-usuario" required></select>
+                        </label>
+                        <div class="form-row-2">
+                            <label>Cantidad
+                                <input type="number" id="op-res-cantidad" min="1" value="1" required>
+                            </label>
+                            <label>Método de pago
+                                <select id="op-res-metodo">
+                                    <option value="TARJETA">TARJETA</option>
+                                    <option value="PSE">PSE</option>
+                                    <option value="EFECTIVO">EFECTIVO</option>
+                                    <option value="DONACION">DONACION</option>
+                                </select>
+                            </label>
+                        </div>
+                        <button type="submit" class="btn-primary">Ejecutar reserva</button>
+                    </form>
+
+                    <form id="form-precio" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3>Rebaja dinámica</h3>
+                            <span class="mini-badge">pr_actualizar_precio_dinamico · RN-09</span>
+                        </div>
+                        <p class="form-hint">Reduce el precio vigente respetando el precio mínimo y registra auditoría automática.</p>
+                        <label>Lote activo
+                            <select id="op-pre-lote" required></select>
+                        </label>
+                        <label>Porcentaje de descuento (%)
+                            <input type="number" id="op-pre-porcentaje" min="1" max="99" step="0.5" value="10" required>
+                        </label>
+                        <button type="submit" class="btn-primary">Aplicar descuento</button>
+                    </form>
+
+                    <form id="form-entrega" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3>Confirmar entrega</h3>
+                            <span class="mini-badge">pr_confirmar_entrega · RN-10</span>
+                        </div>
+                        <p class="form-hint">Valida el código de retiro de una orden PAGADA y acumula kg rescatados y CO₂ evitado.</p>
+                        <div class="form-row-2">
+                            <label>ID Orden
+                                <input type="number" id="op-ent-orden" min="1" required>
+                            </label>
+                            <label>Código de retiro
+                                <input type="text" id="op-ent-codigo" placeholder="RET-00001" required>
+                            </label>
+                        </div>
+                        <button type="submit" class="btn-primary">Confirmar entrega</button>
+                    </form>
+                </div>
+
+                <div class="section-header mt-lg">
+                    <h2>Todas las órdenes de rescate</h2>
+                    <span class="section-tag">FLUJO RESERVADA → PAGADA → ENTREGADA</span>
+                </div>
+                <div class="surface-card table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Orden</th>
+                                <th>Lote</th>
+                                <th>Usuario</th>
+                                <th>Cant.</th>
+                                <th>Precio unit.</th>
+                                <th>Estado</th>
+                                <th>Código retiro</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-ordenes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vista-impacto" class="view-section">
+                <div class="section-header">
+                    <h2 id="impacto-heading">Impacto ambiental y financiero</h2>
+                    <span class="section-tag" id="impacto-tag">MÉTRICAS ACUMULADAS POR COMERCIO</span>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label" id="kpi-kg-label">Alimentos rescatados</span>
+                        <strong class="kpi-value" id="kpi-kg">0 kg</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label" id="kpi-co2-label">CO₂ evitado</span>
+                        <strong class="kpi-value" id="kpi-co2">0 kg</strong>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label" id="kpi-ing-label">Ingresos recuperados</span>
+                        <strong class="kpi-value" id="kpi-ingresos">$0</strong>
+                    </div>
+                </div>
+
+                <div class="surface-card table-wrap mt-md">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Comercio</th>
+                                <th>Zona</th>
+                                <th>Kg rescatados</th>
+                                <th>CO₂ evitado (kg)</th>
+                                <th>Ingresos recuperados</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-impacto"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="vista-crud" class="view-section">
+                <div class="section-header">
+                    <h2>Gestión administrativa (CRUD)</h2>
+                    <span class="section-tag">5 ENTIDADES REST · HTTP 200 / 201 / 204 / 409</span>
+                </div>
+
+                <div class="chips-row" id="selector-crud">
+                    <button class="chip active" data-entity="zonas">Zonas</button>
+                    <button class="chip" data-entity="categorias">Categorías</button>
+                    <button class="chip" data-entity="usuarios">Usuarios</button>
+                    <button class="chip" data-entity="comercios">Comercios</button>
+                    <button class="chip" data-entity="lotes">Lotes de excedentes</button>
+                </div>
+
+                <div class="crud-layout">
+                    <form id="form-crud" class="surface-card form-card">
+                        <div class="card-title-row">
+                            <h3 id="crud-form-titulo">Nueva zona</h3>
+                            <button type="button" id="btn-crud-cancelar" class="btn-text hidden">Cancelar edición</button>
+                        </div>
+                        <div id="crud-campos"></div>
+                        <button type="submit" id="btn-crud-guardar" class="btn-primary">Guardar registro</button>
+                    </form>
+
+                    <div class="surface-card table-wrap">
+                        <table class="data-table">
+                            <thead id="crud-thead"></thead>
+                            <tbody id="crud-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal-reserva" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-backdrop"></div>
+        <div class="modal-card surface-card">
+            <div class="card-title-row">
+                <h3 id="modal-lote-titulo">Reservar lote</h3>
+                <button type="button" id="btn-cerrar-modal" class="btn-icon-close">&times;</button>
+            </div>
+            <p id="modal-lote-info" class="form-hint"></p>
+            <form id="form-modal-reserva">
+                <input type="hidden" id="modal-id-lote">
+                <div id="modal-usuario-wrap">
+                    <label>Usuario que reserva
+                        <select id="modal-usuario" required></select>
+                    </label>
+                </div>
+                <div id="modal-usuario-fijo" class="session-locked-box hidden"></div>
+                <div class="form-row-2">
+                    <label>Cantidad
+                        <input type="number" id="modal-cantidad" min="1" value="1" required>
+                    </label>
+                    <label>Método de pago
+                        <select id="modal-metodo">
+                            <option value="TARJETA">TARJETA</option>
+                            <option value="PSE">PSE</option>
+                            <option value="EFECTIVO">EFECTIVO</option>
+                            <option value="DONACION">DONACION</option>
+                        </select>
+                    </label>
+                </div>
+                <button type="submit" class="btn-primary">Confirmar reserva</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <div id="modalRegistroUsuario" class="modal hidden">
+        <div class="modal-backdrop" id="backdropRegistro"></div>
+        <div class="surface-card modal-card">
+            <div class="card-title-row">
+                <h3>Registrar nuevo usuario</h3>
+                <button type="button" id="btnCerrarRegistro" class="btn-icon-close">&times;</button>
+            </div>
+            <p class="form-hint">
+                Crea una cuenta nueva en EcoBite seleccionando el rol correspondiente.
+            </p>
+            <form id="formRegistroUsuario" class="form-card" style="padding: 0; box-shadow: none; border: none;">
+                <label>
+                    Nombre completo
+                    <input type="text" id="regNombre" placeholder="Ej. Camila Torres" required />
+                </label>
+                <label>
+                    Correo electrónico
+                    <input type="email" id="regCorreo" placeholder="camila@correo.com" required />
+                </label>
+                <div class="form-row-2">
+                    <label>
+                        Teléfono
+                        <input type="text" id="regTelefono" placeholder="3001234567" required />
+                    </label>
+                    <label>
+                        Rol
+                        <select id="regRol" required>
+                            <option value="CONSUMIDOR">Consumidor</option>
+                            <option value="COMERCIO">Comercio</option>
+                            <option value="ONG">ONG</option>
+                            <option value="ADMIN">Administrador</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="form-row-2">
+                    <button type="button" id="btnCancelarRegistro" class="btn-soft">Cancelar</button>
+                    <button type="submit" class="btn-primary">Crear usuario</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
