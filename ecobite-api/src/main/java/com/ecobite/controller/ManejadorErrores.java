@@ -1,4 +1,4 @@
-﻿package com.ecobite.controller;
+package com.ecobite.controller;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,27 +16,27 @@ import java.util.NoSuchElementException;
 public class ManejadorErrores {
 
     @ExceptionHandler({EmptyResultDataAccessException.class, NoSuchElementException.class})
-    public ResponseEntity> manejarNoEncontrado(Exception ex) {
+    public ResponseEntity<Object> manejarNoEncontrado(Exception ex) {
         String mensaje = ex.getMessage() != null ? ex.getMessage() : "Recurso no encontrado";
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("error", mensaje));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity> manejarConflictoIntegridad(DataIntegrityViolationException ex) {
+    public ResponseEntity<Object> manejarConflictoIntegridad(DataIntegrityViolationException ex) {
         String mensaje = extraerMensajePostgreSQL(ex);
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("error", mensaje));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity> manejarArgumentoInvalido(IllegalArgumentException ex) {
+    public ResponseEntity<Object> manejarArgumentoInvalido(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity> manejarErrorBaseDatos(DataAccessException ex) {
+    public ResponseEntity<Object> manejarErrorBaseDatos(DataAccessException ex) {
         Throwable causa = ex.getMostSpecificCause();
         if (causa instanceof SQLException sqlEx) {
             String sqlState = sqlEx.getSQLState();
