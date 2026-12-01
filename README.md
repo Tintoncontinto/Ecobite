@@ -131,6 +131,105 @@ erDiagram
 
 ---
 
+## Arquitectura interna de la aplicación
+
+La aplicación sigue una arquitectura cliente-servidor en cuatro capas desacopladas donde la interfaz web nunca accede directamente a PostgreSQL, sino exclusivamente a través de la API REST en Spring Boot:
+
+```mermaid
+flowchart TB
+    subgraph UI["1. Interfaz Web (HTML / CSS / JS · Puerto 8082)"]
+        Roles["Selector de rol y sesión<br/>Consumidor · ONG · Comercio · Admin"]
+        Fetch["Cliente Fetch API (app.js)<br/>Alertas y códigos HTTP 200/201/204/400/404/409"]
+        Roles --> Fetch
+    end
+
+    subgraph API["2. API REST (Spring Boot 3.2.5)"]
+        CrudCtrl["Controladores CRUD<br/>/api/zonas · /categorias · /usuarios · /comercios · /lotes"]
+        ConsCtrl["ConsultaAvanzadaController<br/>/api/consultas/*"]
+        OpCtrl["OperacionController<br/>/api/operaciones/*"]
+        ErrHandler["ManejadorErrores (@RestControllerAdvice)<br/>Traduce PSQLException a 400 / 404 / 409"]
+    end
+
+    subgraph REPO["3. Capa de Acceso a Datos (JdbcTemplate)"]
+        CrudRepo["Repositorios CRUD<br/>SQL parametrizado (?)"]
+        ConsRepo["ConsultaAvanzadaRepository<br/>Vista + Subconsulta + Agregaciones"]
+        OpRepo["OperacionRepository<br/>CALL procedimientos almacenados"]
+    end
+
+    subgraph DB["4. Base de Datos PostgreSQL (Eco-bite)"]
+        Tables["10 Tablas relacionales<br/>PK · FK · UNIQUE · CHECK · Índices"]
+        ViewSub["Vista vw_lotes_disponibles_detalle<br/>y Subconsulta ofertas destacadas"]
+        Procs["Procedimientos almacenados<br/>pr_reservar_lote · pr_actualizar_precio_dinamico · pr_confirmar_entrega"]
+        Trigs["Triggers<br/>BEFORE RN-08 · AFTER RN-09 · AFTER RN-10"]
+    end
+
+    Fetch -->|HTTP JSON| CrudCtrl
+    Fetch -->|HTTP JSON| ConsCtrl
+    Fetch -->|HTTP JSON| OpCtrl
+
+    CrudCtrl --> CrudRepo
+    ConsCtrl --> ConsRepo
+    OpCtrl --> OpRepo
+
+    CrudRepo --> Tables
+    ConsRepo --> ViewSub
+    ViewSub --> Tables
+    OpRepo --> Procs
+    Procs --> Tables
+    Tables <--> Trigs
+
+    CrudRepo -.->|Excepciones SQL| ErrHandler
+    OpRepo -.->|RAISE EXCEPTION / FK / UNIQUE| ErrHandler
+    ErrHandler -.->|JSON error| Fetch
+```
+
+* **Capa de presentación (`static/`):** carga perfiles reales desde `/api/usuarios` y adapta las vistas según el rol (catálogo y órdenes para Consumidor/ONG, publicación de lotes y entregas para Comercio, control total y CRUD para Admin).
+* **Capa de controladores (`controller/`):** expone los endpoints REST, valida rutas y delega excepciones a `ManejadorErrores`, que convierte errores de negocio (`SQLSTATE P0001`) en `400`, recursos inexistentes en `404` y violaciones de integridad (`FK`/`UNIQUE`/`CHECK`) en `409`.
+* **Capa de persistencia (`repository/`):** ejecuta consultas SQL parametrizadas con `JdbcTemplate` (previniendo inyección SQL) e invoca los procedimientos almacenados mediante `CALL`.
+* **Motor PostgreSQL (`sql/`):** centraliza la integridad referencial, la concurrencia con `FOR UPDATE` y la ejecución automática de los triggers `BEFORE` y `AFTER`.
+
+---
+
+## Caso de uso principal: Reserva atómica de lote (`pr_reservar_lote`)
+
+El flujo crítico del sistema garantiza que una reserva se ejecute bajo el principio de **todo o nada** sin sobreventas por concurrencia ni violaciones a las ventanas exclusivas de donación:
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario (UI / Thunder Client)
+    participant C as OperacionController
+    participant R as OperacionRepository
+    participant DB as PostgreSQL (pr_reservar_lote)
+    participant TR as Trigger RN-08 (BEFORE INSERT)
+    participant E as ManejadorErrores
+
+    U->>C: POST /api/operaciones/reservar (idLote, idUsuario, cantidad, metodoPago)
+    C->>R: reservarLote(...)
+    R->>DB: CALL pr_reservar_lote(?, ?, ?, ?)
+
+    Note over DB: 1. Valida cantidad > 0 y usuario activo
+    Note over DB: 2. SELECT ... FOR UPDATE bloquea la fila del lote
+    Note over DB: 3. Valida estado ACTIVO o VENTANA_DONACION y stock suficiente
+
+    DB->>TR: INSERT INTO ordenes_rescate (dispara BEFORE INSERT)
+
+    alt Caso exitoso (Lote ACTIVO u ONG verificada en VENTANA_DONACION)
+        Note over TR: Si es VENTANA_DONACION fija precio_unitario = 0 y metodo = DONACION
+        TR-->>DB: Permite insercion (RETURN NEW)
+        Note over DB: UPDATE lotes_excedentes descuenta stock y marca AGOTADO si llega a 0
+        DB-->>R: COMMIT automatico de la transaccion
+        R-->>C: Devuelve la orden creada
+        C-->>U: HTTP 201 Created (JSON orden)
+    else Caso fallido (ej. CONSUMIDOR intenta reservar lote en VENTANA_DONACION)
+        TR--xDB: RAISE EXCEPTION (SQLSTATE P0001)
+        Note over DB: ROLLBACK automatico (no se inserta orden ni se descuenta stock)
+        DB--xR: PSQLException
+        R--xE: DataAccessException
+        E-->>U: HTTP 400 Bad Request (JSON con mensaje exacto del trigger)
+    end
+```
+
+---
 ## Estructura del repositorio
 
 ```text
